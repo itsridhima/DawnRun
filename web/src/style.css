@@ -166,3 +166,85 @@ body.cine #hud, body.cine #lowhp, body.cine #hurtflash, body.cine #scope { displ
 #vale img { width: 54px; height: 54px; object-fit: cover; float: left; margin: 0 10px 4px 0; border: 1px solid #57d3a0; }
 #endScreen.art { background-size: cover; background-position: center; }
 #endScreen.art .panel { background: rgba(5,8,12,0.72); }
+
+/* ---------- Touch (phones and tablets) ---------- */
+.tcontrols, .tch, #touch, #rotate { display: none; }
+#menu, #pause, #endScreen { z-index: 6; }
+body.touch .controls, body.touch .kbm { display: none; }
+body.touch .tch { display: inline; }
+body.touch .tcontrols { display: grid; margin-top: 18px; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; font-size: 12px; text-align: left; color: rgba(255,255,255,0.6); }
+body.touch .tcontrols b { color: #fff; margin-right: 4px; }
+body.touch, body.touch * { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+body.touch #grain { display: none; }  /* a full-screen animated layer costs real frame time on phones */
+body.touch .hero:hover, body.touch button:hover { background: rgba(255,255,255,0.06); }
+
+#touch { position: fixed; inset: 0; z-index: 4; touch-action: none; user-select: none; -webkit-user-select: none; }
+#tStick { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.18); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+#tStick.on { opacity: 1; }
+#tKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,0.35); box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+.tb { position: absolute; display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); background: rgba(10,14,18,0.42); color: rgba(255,255,255,0.88); font-size: 10px; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 2px #000; touch-action: none; }
+.tb.down { background: rgba(255,207,138,0.45); border-color: #ffcf8a; }
+.tb.lit { border-color: #ffcf8a; color: #ffcf8a; }
+.tb.ab.ready { border-color: #ffcf8a; color: #ffcf8a; box-shadow: 0 0 12px -2px rgba(255,180,90,0.8); }
+.tb.sm { width: 46px; height: 46px; font-size: 9px; }
+.tb.hot { border-color: #66ffcc; color: #66ffcc; display: none; }
+/* Right thumb cluster, measured from the bottom-right corner (and clear of notches). */
+#tFire   { width: 86px; height: 86px; font-size: 14px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); border-color: rgba(255,110,90,0.7); background: rgba(120,20,10,0.35); }
+#tAim    { right: calc(128px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); }
+#tReload { right: calc(132px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); }
+#tJump   { right: calc(40px + env(safe-area-inset-right)); bottom: calc(136px + env(safe-area-inset-bottom)); }
+#tCrouch { right: calc(196px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+#tAbility{ right: calc(104px + env(safe-area-inset-right)); bottom: calc(166px + env(safe-area-inset-bottom)); }
+#tUlt    { right: calc(30px + env(safe-area-inset-right)); bottom: calc(210px + env(safe-area-inset-bottom)); }
+#tUse    { right: calc(200px + env(safe-area-inset-right)); bottom: calc(88px + env(safe-area-inset-bottom)); }
+#tShove  { right: calc(178px + env(safe-area-inset-right)); bottom: calc(154px + env(safe-area-inset-bottom)); }
+#tSwap   { left: calc(330px + env(safe-area-inset-left)); bottom: calc(18px + env(safe-area-inset-bottom)); }
+/* Small row, top right under the kill feed area. */
+#tPause  { right: calc(14px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
+#tLight  { right: calc(68px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
+#tCure   { right: calc(122px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
+#tGo     { left: 50%; top: calc(96px + env(safe-area-inset-top)); width: 64px; margin-left: -32px; }
+
+/* HUD on a phone: smaller, out of the thumbs' way. */
+body.touch #killfeed { top: 66px; right: 14px; font-size: 11px; }
+body.touch #alive { display: none; }
+body.touch #vale { left: 12px; top: 10px; max-width: 42vw; font-size: 12px; padding: 6px 10px; }
+body.touch #vale img { width: 36px; height: 36px; }
+body.touch #top { top: 8px; }
+body.touch #clock { font-size: 12px; }
+body.touch #missionTitle { font-size: 13px; white-space: normal; max-width: 44vw; }
+body.touch #objBar { width: 200px; }
+body.touch #bl { left: calc(14px + env(safe-area-inset-left)); top: calc(96px + env(safe-area-inset-top)); bottom: auto; width: 190px; }
+body.touch #heroName { font-size: 11px; }
+body.touch #hp { height: 11px; }
+body.touch #hpText { font-size: 10px; top: -2px; }
+body.touch #abilities, body.touch #shove { display: none; }  /* shown on the ABILITY and ULT buttons instead */
+body.touch #br { right: calc(110px + env(safe-area-inset-right)); bottom: calc(236px + env(safe-area-inset-bottom)); }
+body.touch #mag { font-size: 28px; }
+body.touch #reserve { font-size: 14px; }
+body.touch #flash { font-size: 14px; top: 26%; white-space: normal; text-align: center; width: 80vw; }
+body.touch #prompt { font-size: 13px; top: 58%; }
+body.touch #pinned { font-size: 18px; }
+body.touch #cutscene .cap b { font-size: 22px; }
+body.touch #cutscene .sub { font-size: 14px; max-width: 80vw; }
+
+/* Menus on a phone */
+@media (max-height: 520px) {
+  .panel { padding: 16px 18px; max-height: 96vh; }
+  .panel h1 { font-size: 30px; letter-spacing: 8px; }
+  .panel h2 { margin: 12px 0 6px; }
+  .panel .tag { font-size: 13px; }
+  .hero { padding: 8px; }
+  .hero p { display: none; }
+  .hero .gun { font-size: 10px; }
+  .panel .tag { display: none; }
+  #diffs, #gfx { display: inline-flex; vertical-align: middle; }
+  .panel h2.inl { display: inline-block; margin: 10px 8px 6px 16px; vertical-align: middle; }
+  #play, #again { margin-top: 14px; padding: 12px 48px; }
+  #diffs button, #gfx button { min-width: 0; padding: 8px 12px; }
+}
+
+/* Ask for landscape on phones held upright. */
+body.touch #rotate { position: fixed; inset: 0; z-index: 60; background: #000; color: #ffcf8a; font-size: 14px; letter-spacing: 4px; text-align: center; align-items: center; justify-content: center; padding: 30px; }
+@media (orientation: portrait) and (max-width: 600px) { body.touch #rotate { display: flex; } }
+body.touch #slots { display: none; }

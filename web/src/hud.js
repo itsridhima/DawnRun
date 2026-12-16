@@ -3,6 +3,7 @@ import { Cutscenes, sceneUrl } from './cutscenes.js';
 import * as THREE from 'three';
 import { V } from './level.js';
 import { HEROES, WEAPONS, PLAYER as PL } from './data.js';
+import { touchText, IS_TOUCH } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 const NAMES = { walker: 'WALKER', runner: 'RUNNER', screamer: 'SCREAMER', brute: 'BRUTE', boss: 'SUBJECT SEVEN', grabber: 'GRABBER' };
@@ -22,8 +23,8 @@ export class Hud {
   reset(hero) {
     $('heroName').textContent = `${hero.name}  ${hero.role}`;
     $('heroName').style.color = `#${hero.color.toString(16).padStart(6, '0')}`;
-    $('abilityName').textContent = `Q  ${hero.ability}`;
-    $('ultName').textContent = `X  ${hero.ult}`;
+    $('abilityName').textContent = IS_TOUCH ? hero.ability : `Q  ${hero.ability}`;
+    $('ultName').textContent = IS_TOUCH ? hero.ult : `X  ${hero.ult}`;
     $('killfeed').innerHTML = '';
     $('endScreen').style.display = 'none';
     this.mission('');
@@ -32,7 +33,7 @@ export class Hud {
     this.objectiveBar(null);
   }
 
-  mission(t) { if (this._m !== t) { this._m = t; $('missionTitle').textContent = t; } }
+  mission(t) { if (this._m !== t) { this._m = t; $('missionTitle').textContent = touchText(t); } }
   timer(t, urgent) { const e = $('clock'); e.textContent = `DAWN IN ${t}`; e.classList.toggle('urgent', urgent); }
 
   vale(text) {
@@ -43,9 +44,9 @@ export class Hud {
     this.valeT = 4 + text.length * 0.05;
   }
 
-  flash(text, dur = 1.5) { const e = $('flash'); e.textContent = text; e.classList.add('on'); this.flashT = dur; }
+  flash(text, dur = 1.5) { const e = $('flash'); e.textContent = touchText(text); e.classList.add('on'); this.flashT = dur; }
 
-  prompt(text) { const e = $('prompt'); if (text) { e.textContent = text; e.style.display = 'block'; } else e.style.display = 'none'; }
+  prompt(text) { const e = $('prompt'); if (text) { e.textContent = touchText(text); e.style.display = 'block'; } else e.style.display = 'none'; }
 
   progress(label, frac) {
     const e = $('progress');
@@ -153,7 +154,7 @@ export class Hud {
     $('ultFill').style.height = `${P.ult * 100}%`;
     $('shove').textContent = `V SHOVE ${'|'.repeat(P.shoveCharges)}${'.'.repeat(PL.shoveCharges - P.shoveCharges)}`;
     $('cure').style.display = P.carrying ? 'block' : 'none';
-    $('cure').textContent = P.cureCd > 0 ? `CURE PULSE ${Math.ceil(P.cureCd)}` : 'G  CURE PULSE READY';
+    $('cure').textContent = P.cureCd > 0 ? `CURE PULSE ${Math.ceil(P.cureCd)}` : touchText('G  CURE PULSE READY');
     // Weapon
     const w = P.weapon;
     if (w) {

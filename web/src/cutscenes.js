@@ -5,6 +5,7 @@
 //   shots, filmed live in the level with letterbox bars, titles, radio subtitles and fades.
 // A scene with neither is skipped, so the game plays the same either way.
 import * as THREE from 'three';
+import { touchText } from './touch.js';
 
 const files = import.meta.glob('./assets/cutscenes/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', { eager: true, query: '?url', import: 'default' });
 const urls = {};
@@ -49,7 +50,7 @@ export class Cutscenes {
     this.dof = 0;
     const el = this.el = document.createElement('div');
     el.id = 'cutscene';
-    el.innerHTML = '<div class="img"></div><div class="bars"></div><div class="fade"></div><div class="cap"><b></b><span></span></div><div class="sub"><i>DR. VALE</i><span></span></div><div class="skip">CLICK OR SPACE TO SKIP</div>';
+    el.innerHTML = '<div class="img"></div><div class="bars"></div><div class="fade"></div><div class="cap"><b></b><span></span></div><div class="sub"><i>DR. VALE</i><span></span></div><div class="skip">' + touchText('CLICK OR SPACE TO SKIP') + '</div>';
     document.body.appendChild(el);
     this.fade = el.querySelector('.fade');
     for (const u of Object.values(urls)) { const i = new Image(); i.src = u; }

@@ -5,12 +5,14 @@ import { Audio } from './audio.js';
 import { HEROES, WEAPONS, DIFFICULTY } from './data.js';
 import { Post } from './post.js';
 import { loadTextures, loadModels, keyArtUrl } from './assets.js';
+import { IS_TOUCH, TouchControls, aimAssist } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
+if (IS_TOUCH) document.body.classList.add('touch');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_TOUCH, powerPreference: 'high-performance' });
 } catch (e) {
   const l = $('loading');
   l.style.cssText += ';letter-spacing:1px;text-align:center;padding:24px;line-height:1.6';
@@ -20,7 +22,8 @@ try {
 // Graphics. Low draws straight to the screen. High adds the post stack, flashlight and moon shadows.
 // Ultra renders at up to twice the resolution with sharper shadows and ambient occlusion.
 const GFX = { low: { ratio: 1 }, high: { ratio: 1.25 }, ultra: { ratio: 2 } };
-let gfx = localStorage.getItem('dawnrun.gfx') || 'high';
+// Phones start on Low: it skips shadows and the post stack, which most phone GPUs can't keep at 60 fps.
+let gfx = localStorage.getItem('dawnrun.gfx') || (IS_TOUCH ? 'low' : 'high');
 if (!GFX[gfx]) gfx = 'high';
 const applyGfx = () => {
   renderer.userData = { ...(renderer.userData || {}), gfx };
@@ -86,6 +89,8 @@ function start() {
     $('endScreen').style.display = 'none';
     $('loading').style.display = 'none';
     resize();
+    touch?.reset();
+    touch?.show(true);
     lock();
   }, 30);
 }
@@ -97,20 +102,39 @@ function disposeGame() {
 }
 
 $('play').addEventListener('click', start);
-$('again').addEventListener('click', () => { $('endScreen').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; });
-$('quit').addEventListener('click', (e) => { e.stopPropagation(); if (game) { game.over = true; } hud.cut.clear(); $('pause').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; });
+$('again').addEventListener('click', () => { touch?.show(false); $('endScreen').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; });
+$('quit').addEventListener('click', (e) => { e.stopPropagation(); touch?.show(false); if (game) { game.over = true; } hud.cut.clear(); $('pause').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; });
 $('pause').addEventListener('click', () => lock());
 $('loading').style.display = 'none';
 
 // ---------- Pointer lock and input ----------
+// On touch there is no pointer lock: "locked" just means playing, and pausing is a button.
 function lock() {
+  if (IS_TOUCH) { goFullscreen(); setTouchPaused(false); return; }
   const p = canvas.requestPointerLock?.({ unadjustedMovement: true });
   if (p && p.catch) p.catch(() => canvas.requestPointerLock?.());
 }
-const locked = () => document.pointerLockElement === canvas;
+const locked = () => IS_TOUCH ? !!game && !game.paused : document.pointerLockElement === canvas;
+function goFullscreen() {
+  const d = document.documentElement;
+  if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+}
+function setTouchPaused(p) {
+  if (!game || game.over) return;
+  game.paused = p;
+  $('pause').style.display = p ? 'flex' : 'none';
+  touch.reset();
+}
+const touch = IS_TOUCH ? new TouchControls({ getGame: () => game, onPause: () => setTouchPaused(true) }) : null;
+if (IS_TOUCH) {
+  touch.show(false);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setTouchPaused(true); });
+  $('pause').querySelector('p').textContent = 'Tap to keep playing.';
+  $('pinned').textContent = 'GRABBED. TAP SHOVE';
+}
 let lockedAt = 0;
 document.addEventListener('pointerlockchange', () => {
-  if (!game || game.over) return;
+  if (IS_TOUCH || !game || game.over) return;
   if (locked()) { lockedAt = performance.now(); game.paused = false; $('pause').style.display = 'none'; }
   else { game.paused = true; $('pause').style.display = 'flex'; for (const k in game.player.keys) game.player.keys[k] = false; game.player.mouse.left = game.player.mouse.right = false; }
 });
@@ -128,6 +152,7 @@ document.addEventListener('mousemove', (e) => {
 });
 document.addEventListener('mousedown', (e) => {
   if (hud.cut.playing) { hud.cut.skip(); return; }
+  if (IS_TOUCH) return;
   if (!game || game.paused || !locked()) return;
   if (e.button === 0) game.player.mouse.left = true;
   if (e.button === 2) game.player.mouse.right = true;
@@ -168,6 +193,10 @@ function frame(now) {
   renderer.clear();
   hud.cut.update();
   if (!game) return;
+  if (touch) {
+    if (game.over) touch.show(false);
+    else if (!game.paused) { touch.update(game); aimAssist(game, dt); }
+  }
   game.update(dt);
   hud.update(dt, game);
   const P = game.player;

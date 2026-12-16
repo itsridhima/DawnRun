@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
   <title>Dawn Run</title>
   <meta name="description" content="Dawn Run: a co-op zombie shooter, now in the browser. Fight through the hospital and get the cure to the roof before sunrise." />
   <link rel="stylesheet" href="./src/style.css" />
@@ -58,9 +62,9 @@
       <p class="tag">The hospital fell at midnight. Get the cure to the roof before the sun comes up.</p>
       <h2>Pick your hero</h2>
       <div id="heroes"></div>
-      <h2>Difficulty</h2>
+      <h2 class="inl">Difficulty</h2>
       <div id="diffs"></div>
-      <h2>Graphics</h2>
+      <h2 class="inl">Graphics</h2>
       <div id="gfx"></div>
       <button id="play">PLAY</button>
       <div class="controls">
@@ -70,13 +74,19 @@
         <div><b>F</b> use, get up</div><div><b>E</b> take a gun</div><div><b>G</b> cure pulse</div><div><b>L</b> flashlight</div>
         <div><b>Enter</b> leave a safe room</div><div><b>Esc</b> pause</div>
       </div>
-      <p class="small">Best with headphones. Needs a mouse and keyboard.</p>
+      <div class="tcontrols">
+        <div><b>Left thumb</b> move (push all the way to sprint)</div><div><b>Right thumb</b> drag to look</div>
+        <div><b>FIRE</b> shoot, drag to aim while shooting</div><div><b>AIM</b> aim down sights (tap again to stop)</div>
+        <div><b>USE</b> hold to use or get up, tap to take a gun</div><div><b>SWAP</b> next gun or knife</div>
+      </div>
+      <p class="small"><span class="kbm">Best with headphones. Needs a mouse and keyboard.</span><span class="tch">Best with headphones, phone turned sideways.</span></p>
     </div>
   </div>
 
   <div id="pause"><div class="panel"><h1>PAUSED</h1><p>Click to keep playing.</p><button id="quit">QUIT TO MENU</button></div></div>
   <div id="endScreen"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><div id="endStats"></div><button id="again">PLAY AGAIN</button></div></div>
   <div id="loading">LOADING</div>
+  <div id="rotate"><div>TURN YOUR PHONE SIDEWAYS</div></div>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

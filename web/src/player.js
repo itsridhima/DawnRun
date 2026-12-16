@@ -189,8 +189,9 @@ export class Player {
     }
 
     // Movement
-    const f = (this.keys.KeyW ? 1 : 0) - (this.keys.KeyS ? 1 : 0);
-    const s = (this.keys.KeyD ? 1 : 0) - (this.keys.KeyA ? 1 : 0);
+    // Keyboard gives -1/0/1; the touch stick gives anything in between for walking slowly.
+    const f = this.stick ? this.stick.f : (this.keys.KeyW ? 1 : 0) - (this.keys.KeyS ? 1 : 0);
+    const s = this.stick ? this.stick.s : (this.keys.KeyD ? 1 : 0) - (this.keys.KeyA ? 1 : 0);
     const ads = this.mouse.right && this.slot !== 'knife' && !this.downed;
     this.ads = ads;
     const wantCrouch = (this.keys.KeyC || this.keys.ControlLeft) && !this.downed;
@@ -204,7 +205,7 @@ export class Player {
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
     let wx = cy * f + sy * s, wy = sy * f - cy * s;
     const wl = Math.hypot(wx, wy);
-    if (wl > 0) { wx /= wl; wy /= wl; }
+    if (wl > 1) { wx /= wl; wy /= wl; }
     const accel = this.grounded ? 14 : 3;
     this.vel.x += (wx * speed - this.vel.x) * Math.min(1, accel * dt);
     this.vel.y += (wy * speed - this.vel.y) * Math.min(1, accel * dt);
