@@ -48,3 +48,11 @@ TODO: add the exact UnrealEditor-Cmd path and the C++ build command for this mac
 ## Commits
 
 Short imperative subject saying what the player gets (see `git log`). One feature per commit.
+
+## Pushing and deploying
+
+We work on the mobile version (`web/`). When the user says to push to GitHub and Vercel, push to the `mobile-version` branch of `origin` and nowhere else:
+
+    git push origin HEAD:mobile-version
+
+Vercel deploys from that branch (Root Directory `web`). Do not push to `main` or other branches unless asked. Confirm the work is committed and `npm run build` passes first, then give the user the deployment link.
