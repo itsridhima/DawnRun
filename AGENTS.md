@@ -55,4 +55,4 @@ We work on the mobile version (`web/`). When the user says to push to GitHub and
 
     git push origin HEAD:mobile-version
 
-Vercel deploys from that branch (Root Directory `web`). Do not push to `main` or other branches unless asked. Confirm the work is committed and `npm run build` passes first, then give the user the deployment link.
+Vercel builds a preview deployment from that branch (Root Directory `web`); the project's Production Branch is still `main`. Do not push to `main` or other branches unless asked. Confirm the work is committed and `npm run build` passes first, then find the new deployment with the Vercel tools and give the user its link.

@@ -24,6 +24,6 @@ Everything ships from the `mobile-version` branch of `https://github.com/itsridh
 
     git push origin HEAD:mobile-version
 
-Vercel project settings: Production Branch `mobile-version`, Root Directory `web`, Framework Preset Vite (build command `npm run build`, output `dist`). Each push to `mobile-version` deploys automatically.
+Vercel project (`dawn-run`): Root Directory `web`, Framework Preset Vite (build command `npm run build`, output `dist`). The project's Production Branch is `main`, so each push to `mobile-version` builds a preview deployment with its own link, such as `https://dawn-fqt7bnna9-ridz4.vercel.app`. The `dawn-run-ridz4.vercel.app` address keeps showing the last `main` build. To make `mobile-version` the public address, set it as the Production Branch in the Vercel project settings.
 
 When asked to "push it to GitHub and Vercel", Claude pushes to `mobile-version` and nothing else.
