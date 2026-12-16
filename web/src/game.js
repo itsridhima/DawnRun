@@ -5,7 +5,8 @@ import { Level, V, MARKERS } from './level.js';
 import { Fx } from './fx.js';
 import { Horde } from './zombies.js';
 import { Player } from './player.js';
-import { DIFFICULTY, WEAPONS, FIRST_FOUND_WEAPON, ZOMBIES } from './data.js';
+import { touchText } from './touch.js';
+import { DIFFICULTY, WEAPONS, FIRST_FOUND_WEAPON, ZOMBIES, BUY_WINDOW, SCORE, SURVIVE } from './data.js';
 
 const SOLO_CAP = 0.6;      // the Unreal director was tuned for a squad of four
 const SOLO_INTERVAL = 1.3;
@@ -14,20 +15,21 @@ const fmt = (s) => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
 export class Game {
-  constructor(renderer, audio, hud, { hero, difficulty }) {
+  constructor(renderer, audio, hud, { hero, difficulty, mode }) {
     this.renderer = renderer;
     this.audio = audio;
     this.hud = hud;
     this.diff = DIFFICULTY[difficulty];
+    this.mode = mode === 'missions' ? 'missions' : 'survive';
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x0b0f17, 0.032);
+    this.scene.fog = new THREE.FogExp2(0x0b0f17, this.diff.fog);
     // A dim image-based light so metal, car paint and wet skin pick up reflections.
     this.scene.environment = envMap(renderer);
     this.scene.environmentIntensity = 0.14;
-    this.scene.add(new THREE.HemisphereLight(0x5a6a8c, 0x1a1612, 1.25));
-    this.ambient = new THREE.AmbientLight(0x3a4258, 0.7);
+    this.scene.add(new THREE.HemisphereLight(0x5a6a8c, 0x1a1612, 1.25 * this.diff.light));
+    this.ambient = new THREE.AmbientLight(0x3a4258, 0.7 * this.diff.light);
     this.scene.add(this.ambient);
-    this.moon = new THREE.DirectionalLight(0x9db4ff, 0.6);
+    this.moon = new THREE.DirectionalLight(0x9db4ff, 0.6 * this.diff.light);
     this.level = new Level(this.scene);
     this.moon.position.copy(this.level.moonDir.clone().multiplyScalar(100));
     this.scene.add(this.moon);
@@ -48,13 +50,17 @@ export class Game {
     this.horde.bossHealthMult = this.diff.bossHealth * 0.55;
     this.player = new Player(this, hero);
     this.time = 0;
-    this.clock = this.diff.clock;
+    this.clockTotal = this.mode === 'survive' ? SURVIVE.seconds : this.diff.clock;
+    this.clock = this.clockTotal;
+    this.surviveAcc = 0;
+    this.breakNo = 0;
     this.paused = false;
     this.over = false;
     this.trauma = 0;
     this.hitStopT = 0;
     this.slowT = 0; this.slowDur = 0; this.slowScale = 1; this.slowCool = 0; this.winT = 0;
     this.stats = { kills: 0, heads: 0, shots: 0, start: 0 };
+    this.score = 0;
     this.pickups = [];
     this.pickupT = 0;
     this.spawnT = 3;
@@ -66,7 +72,7 @@ export class Game {
     this.versions = { m1: Math.random() < 0.5 ? 'A' : 'B', m2: Math.random() < 0.5 ? 'A' : 'B', m3: Math.random() < 0.5 ? 'A' : 'B', m4: Math.random() < 0.5 ? 'A' : 'B' };
     this.baseFog = this.scene.fog.density;
     this.setupCine();
-    this.startMission('M1');
+    this.startMission(this.mode === 'survive' ? 'SURVIVE' : 'M1');
     this.refillPickups(true);
   }
 
@@ -117,6 +123,14 @@ export class Game {
     const v = this.versions;
     const P = this.player;
     switch (id) {
+      case 'SURVIVE': {
+        const [x, y, yaw] = MARKERS.insert.Wreck;
+        P.spawnAt(x, y, yaw);
+        this.setMission('SURVIVE UNTIL SUNRISE', null);
+        for (let i = 0; i < 4; i++) this.spawnZombie('walker');
+        this.say("This is Dr. Vale. Your bird is down and the sun is five minutes away. Stay alive until it's up.");
+        break;
+      }
       case 'M1':
         if (v.m1 === 'A') {
           const [x, y, yaw] = MARKERS.insert.Wreck;
@@ -201,6 +215,7 @@ export class Game {
   advance() {
     const order = ['M1', 'M2', 'SAFE1', 'M3', 'M4', 'SAFE2', 'M5', 'ESCAPE'];
     const i = order.indexOf(this.mission);
+    if (!this.mission.startsWith('SAFE')) { this.score += SCORE.mission; this.hud.flash(`MISSION COMPLETE  +${SCORE.mission}`, 1.8); }
     this.startMission(order[i + 1]);
   }
 
@@ -234,8 +249,32 @@ export class Game {
   finishWin() {
     if (this.over) return;
     this.over = true;
+    this.won = true;
     this.audio.play('objective');
     this.hud.end(true, `Wheels up with ${fmt(this.clock)} of dark to spare.`, this.endStats());
+  }
+
+  // Survive mode: points for every second alive, a progress bar to sunrise, and a supply break each minute.
+  surviveTick(dt) {
+    this.surviveAcc += dt * SCORE.perSecondSurvived;
+    if (this.surviveAcc >= 1) { const n = Math.floor(this.surviveAcc); this.score += n; this.surviveAcc -= n; }
+    this.hud.mission('SURVIVE UNTIL SUNRISE');
+    this.hud.objectiveBar(1 - Math.max(0, this.clock) / this.clockTotal, `SUNRISE IN ${fmt(this.clock)}`);
+    const n = Math.floor(this.time / SURVIVE.breakEvery);
+    if (n > this.breakNo) {
+      this.breakNo = n;
+      this.hud.flash(touchText('SUPPLY BREAK: PRESS B TO BUY'), 3);
+      this.audio.play('objective');
+    }
+  }
+
+  surviveWin() {
+    if (this.over) return;
+    this.over = true;
+    this.won = true;
+    this.level.setDawn(1);
+    this.audio.play('objective');
+    this.hud.end(true, 'The sun is up. You lived through the night.', this.endStats());
   }
 
   lose(text) {
@@ -246,9 +285,23 @@ export class Game {
     this.hud.end(false, text, this.endStats());
   }
 
+  // The buy menu opens in safe rooms and during the first seconds of the run, like Valorant's buy phase.
+  canBuy() {
+    if (this.over) return false;
+    if (this.mode === 'survive') return this.time < BUY_WINDOW || this.time % SURVIVE.breakEvery < SURVIVE.breakLength;
+    return this.mission.startsWith('SAFE') || this.time < BUY_WINDOW;
+  }
+
+  finalScore(won) {
+    let s = this.score;
+    if (won && this.mode === 'survive') s += SCORE.surviveWin + this.player.revives * SCORE.perRevive;
+    else if (won) s += Math.round(Math.max(0, this.clock) * SCORE.perSecondLeft) + this.player.revives * SCORE.perRevive;
+    return Math.round(s * this.diff.scoreMult);
+  }
+
   endStats() {
     const missions = { M1: 1, M2: 2, SAFE1: 2, M3: 3, M4: 4, SAFE2: 4, M5: 5, ESCAPE: 5 };
-    return { kills: this.stats.kills, heads: this.stats.heads, time: fmt(this.time), mission: missions[this.mission], hero: this.player.hero.name, diff: this.diff.name };
+    return { kills: this.stats.kills, heads: this.stats.heads, time: fmt(this.time), mission: missions[this.mission], mode: this.mode, hero: this.player.hero.name, diff: this.diff.name, score: this.finalScore(this.won), mult: this.diff.scoreMult };
   }
 
   say(text) {
@@ -358,7 +411,8 @@ export class Game {
   spawnInterval() {
     const m = this.mission;
     let iv;
-    if (m === 'M1' && this.versions.m1 === 'A') iv = 2.6;
+    if (m === 'SURVIVE') iv = 3.2 - Math.min(1, this.time / SURVIVE.seconds) * 2.0;
+    else if (m === 'M1' && this.versions.m1 === 'A') iv = 2.6;
     else if (m === 'M3') iv = this.versions.m3 === 'B' && this.powerOff ? 2.2 : 1.1;
     else if (m === 'M4') iv = 1.6;
     else if (m === 'M5') iv = 5;
@@ -372,7 +426,7 @@ export class Game {
   rollType() {
     const t = this.time, hard = this.diff.name === 'HARD';
     const n = (type) => this.horde.list.filter((z) => !z.dead && z.type === type).length;
-    if (t > 90 && Math.random() < 0.07 && n('grabber') < (hard ? 2 : 1)) return 'grabber';
+    if (this.mode !== 'survive' && t > 90 && Math.random() < 0.07 && n('grabber') < (hard ? 2 : 1)) return 'grabber';
     const w = { walker: 1, runner: t > 30 ? 0.35 : 0, screamer: t > 45 ? 0.12 : 0, brute: t > 120 && n('brute') - (this.dorsey ? 1 : 0) < (hard ? 2 : 1) ? 0.03 : 0 };
     let sum = 0;
     for (const k in w) sum += w[k];
@@ -623,10 +677,15 @@ export class Game {
     this.time += dt;
     this.missionT += dt;
     this.clock -= dt;
-    if (this.clock <= 0) { this.lose('The sun came up. Nobody walks out of here now.'); return; }
+    if (this.clock <= 0) {
+      if (this.mode === 'survive') { this.surviveWin(); return; }
+      this.lose('The sun came up. Nobody walks out of here now.');
+      return;
+    }
+    if (this.mode === 'survive') this.surviveTick(dt);
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
     const P = this.player;
-    this.level.setDawn(1 - Math.min(1, this.clock / (this.diff.clock * 0.55)));
+    this.level.setDawn(1 - Math.min(1, this.clock / (this.clockTotal * 0.55)));
     const half = this.level.updateLift(dt, [P.pos]);
     if (half && this.mission === 'M4') {
       for (let i = 0; i < 4; i++) this.horde.spawn(i % 2 ? 'runner' : 'walker', 43 + (i % 2) * 1.5, 14 + (i >> 1) * 1.5, this.level.lift.z + 2.2);

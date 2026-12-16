@@ -84,11 +84,13 @@ export class TouchControls {
       ${btn('tAbility', 'KeyQ', 'cinder', '', 'skill')}
       ${btn('tUlt', 'KeyX', 'ult', '', 'skill')}
       ${btn('tCure', 'KeyG', 'cure', 'CURE', 'hot')}
+      ${btn('tBuy', 'KeyB', 'buy', 'BUY', 'hot')}
       ${btn('tPause', 'pause', 'pause', '', 'sm')}
       ${btn('tLight', 'KeyL', 'light', '', 'sm')}
       <div class="tpill" id="tUse" data-k="use"></div>
       <div class="tpill go" id="tGo" data-k="Enter">GO NOW</div>
       <div id="tWeapons"></div>
+      <div id="tInfo"></div>
       <div id="tHealth"><div id="tHpFill"></div><span id="tHpText"></span><i id="tRevives"></i></div>`;
     document.body.appendChild(root);
     this.root = root;
@@ -226,6 +228,9 @@ export class TouchControls {
     E.tUse.classList.toggle('on', !!useText);
     E.tGo.classList.toggle('on', !!g.mission?.startsWith?.('SAFE'));
     E.tCure.style.display = P.carrying ? 'flex' : 'none';
+    E.tBuy.style.display = g.canBuy() ? 'flex' : 'none';
+    const info = `${P.armor > 0 ? 'ARMOR ' + Math.ceil(P.armor) : 'NO ARMOR'}   $${P.credits}   SCORE ${g.score}`;
+    if (E.tInfo.textContent !== info) E.tInfo.textContent = info;
     E.tCure.classList.toggle('cool', P.cureCd > 0);
 
     // Ability and ultimate: a dark wedge shows the time left.

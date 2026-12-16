@@ -53,11 +53,39 @@ export const ZOMBIES = {
 };
 export const HEADSHOT_MULT = 3;
 
+// Difficulty is about what you can see. Fog is the density of the night (higher = you see less far),
+// light scales the moon and sky light, outline is when a zombie shows a red marker through walls
+// ('all' = always, 'near' = only within outlineRange metres, 'none' = never).
 export const DIFFICULTY = [
-  { name: 'EASY', clock: 1200, capScale: 0.7, zombieDamage: 0.7, bossHealth: 0.7, revives: 3 },
-  { name: 'NORMAL', clock: 900, capScale: 1.0, zombieDamage: 1.0, bossHealth: 1.0, revives: 2 },
-  { name: 'HARD', clock: 720, capScale: 1.0, zombieDamage: 1.4, bossHealth: 1.5, revives: 1 },
+  { name: 'EASY', clock: 1200, capScale: 0.7, zombieDamage: 0.7, bossHealth: 0.7, revives: 3, scoreMult: 1,
+    fog: 0.018, light: 1.25, outline: 'all', outlineRange: 0, blurb: 'Bright night. Zombies glow red, even through walls.' },
+  { name: 'MEDIUM', clock: 900, capScale: 1.0, zombieDamage: 1.0, bossHealth: 1.0, revives: 2, scoreMult: 1.5,
+    fog: 0.04, light: 0.7, outline: 'near', outlineRange: 12, blurb: 'Dim night. Zombies only show when they are close.' },
+  { name: 'HARD', clock: 720, capScale: 1.0, zombieDamage: 1.4, bossHealth: 1.5, revives: 1, scoreMult: 2,
+    fog: 0.075, light: 0.38, outline: 'none', outlineRange: 0, blurb: 'Pitch dark. No markers. Use your flashlight (L) and your ears.' },
 ];
+
+// Valorant-style buy menu: credits come from kills, you buy in a safe room or in the first 25 s.
+// Armor soaks ARMOR_ABSORB of each hit until it is used up (light 25, heavy 50), like Valorant's shields.
+export const ARMOR_ABSORB = 0.66;
+export const START_CREDITS = 800;
+export const BUY_WINDOW = 25;
+export const SHOP = [
+  { id: 'light', name: 'LIGHT ARMOR', cost: 400, kind: 'armor', amount: 25 },
+  { id: 'heavy', name: 'HEAVY ARMOR', cost: 1000, kind: 'armor', amount: 50 },
+  { id: 'medkit', name: 'MEDKIT', cost: 300, kind: 'heal' },
+  { id: 'mpistol', name: 'MACHINE PISTOL', cost: 500, kind: 'gun', gun: 8 },
+  { id: 'magnum', name: 'MAGNUM', cost: 800, kind: 'gun', gun: 5 },
+  { id: 'ashot', name: 'AUTO SHOTGUN', cost: 1300, kind: 'gun', gun: 6 },
+  { id: 'lmg', name: 'LMG', cost: 1600, kind: 'gun', gun: 4 },
+  { id: 'sniper', name: 'SNIPER', cost: 2500, kind: 'gun', gun: 7 },
+];
+export const KILL_CREDITS = { walker: 20, runner: 30, screamer: 40, grabber: 60, brute: 150, boss: 500 };
+export const KILL_SCORE = { walker: 10, runner: 15, screamer: 20, grabber: 40, brute: 100, boss: 2000 };
+export const SCORE = { headshot: 1.5, mission: 500, perSecondLeft: 2, perRevive: 300, perSecondSurvived: 2, surviveWin: 500 };
+
+// Survive mode: one objective, stay alive until sunrise. Supply breaks reopen the buy menu.
+export const SURVIVE = { seconds: 300, breakEvery: 60, breakLength: 12 };
 
 export const PLAYER = {
   maxHealth: 100,

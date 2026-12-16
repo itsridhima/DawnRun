@@ -41,10 +41,13 @@
     <div id="pinned">GRABBED. PRESS V</div>
     <div id="progress"><span id="progressLabel"></span><div><div id="progressFill"></div></div></div>
     <div id="reloadBar"><div id="reloadFill"></div></div>
+    <div id="buy"></div>
+    <div id="scoreTag"></div>
     <div id="waypoint"><div class="diamond"></div><span id="wpDist"></span></div>
     <div id="bl">
       <div id="heroName"></div>
       <div id="hp"><div id="hpFill"></div><span id="hpText"></span></div>
+      <div id="armorRow"><div id="armorBar"><div id="armorFill"></div></div><span id="armorText"></span><span id="credits"></span></div>
       <div id="revives"></div>
       <div id="abilities">
         <div id="ability" class="ab"><span id="abilityName"></span><b id="abilityCd"></b></div>
@@ -63,32 +66,43 @@
   <div id="menu">
     <div class="panel">
       <h1>DAWN RUN</h1>
-      <p class="tag">The hospital fell at midnight. Get the cure to the roof before the sun comes up.</p>
+      <p class="tag">The hospital fell at midnight. Make it to sunrise.</p>
+      <div class="rules">
+        <h2>How to play</h2>
+        <div><b>Goal</b> <span id="goalLine"></span></div>
+        <div><b>Health</b> 100 HP plus armor. Armor soaks most of each hit. At 0 you go down: hold F to get back up (limited tries).</div>
+        <div><b>Credits</b> Zombie kills pay credits. Spend them on armor, medkits and guns in the buy menu (B) in safe rooms and the first 25 seconds.</div>
+        <div><b>Score</b> Kills, headshots and missions score points. Harder difficulties multiply your score. Beat your best.</div>
+        <div><b>Lose</b> <span id="loseLine"></span></div>
+      </div>
       <h2>Pick your hero</h2>
       <div id="heroes"></div>
+      <h2 class="inl">Game mode</h2>
+      <div id="modes"></div>
       <h2 class="inl">Difficulty</h2>
       <div id="diffs"></div>
+      <p id="diffBlurb" class="small"></p>
       <h2 class="inl">Graphics</h2>
       <div id="gfx"></div>
       <button id="play">PLAY</button>
       <div class="controls">
         <div><b>WASD</b> move</div><div><b>Mouse</b> look</div><div><b>Left click</b> shoot</div><div><b>Right click</b> aim down sights</div>
-        <div><b>Shift</b> sprint</div><div><b>C / Ctrl</b> crouch</div><div><b>Space</b> jump</div><div><b>R</b> reload</div>
+        <div><b>Shift</b> sprint</div><div><b>C / Ctrl</b> crouch</div><div><b>Space</b> jump</div><div><b>R</b> reload (manual)</div>
         <div><b>1 2 3 / wheel</b> guns, knife</div><div><b>Q</b> ability</div><div><b>X</b> ultimate</div><div><b>V</b> shove</div>
         <div><b>F</b> use, get up</div><div><b>E</b> take a gun</div><div><b>G</b> cure pulse</div><div><b>L</b> flashlight</div>
-        <div><b>Enter</b> leave a safe room</div><div><b>Esc</b> pause</div>
+        <div><b>B</b> buy menu, then 1 to 8</div><div><b>Enter</b> leave a safe room</div><div><b>Esc</b> pause</div>
       </div>
       <div class="tcontrols">
         <div><b>Left thumb</b> move (push all the way to sprint)</div><div><b>Right thumb</b> drag to look</div>
         <div><b>FIRE</b> shoot, drag to aim while shooting</div><div><b>AIM</b> aim down sights (tap again to stop)</div>
-        <div><b>USE</b> hold to use or get up, tap to take a gun</div><div><b>SWAP</b> next gun or knife</div>
+        <div><b>USE</b> hold to use or get up, tap to take a gun</div><div><b>SWAP</b> next gun or knife</div><div><b>RELOAD</b> reload by hand</div><div><b>BUY</b> open the buy menu</div>
       </div>
       <p class="small"><span class="kbm">Best with headphones. Needs a mouse and keyboard.</span><span class="tch">Best with headphones, phone turned sideways. For full screen on iPhone: Share, then Add to Home Screen.</span></p>
     </div>
   </div>
 
   <div id="pause"><div class="panel"><h1>PAUSED</h1><p>Click to keep playing.</p><button id="quit">QUIT TO MENU</button></div></div>
-  <div id="endScreen"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><div id="endStats"></div><button id="again">PLAY AGAIN</button></div></div>
+  <div id="endScreen"><div class="panel"><h1 id="endTitle"></h1><p id="endText"></p><div id="endStats"></div><div id="endScore"></div><button id="again">PLAY AGAIN</button></div></div>
   <div id="loading">LOADING</div>
   <div id="rotate"><div>TURN YOUR PHONE SIDEWAYS</div></div>
   <script type="module" src="./src/main.js"></script>

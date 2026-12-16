@@ -251,7 +251,9 @@ export class Zombie {
     }
     const S = this.stats;
     this.marked = Math.max(0, this.marked - dt);
-    this.mark.visible = this.marked > 0;
+    const vis = game.diff;
+    const markDist = Math.hypot(this.pos.x - P.pos.x, this.pos.y - P.pos.y);
+    this.mark.visible = this.marked > 0 || vis.outline === 'all' || (vis.outline === 'near' && markDist < vis.outlineRange);
     this.flash = Math.max(0, this.flash - dt);
     this.skin.emissive.setScalar(this.flash > 0 ? 0.6 : 0);
     this.flinch = Math.max(0, this.flinch - dt * 3);

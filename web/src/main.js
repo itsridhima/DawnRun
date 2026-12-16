@@ -41,18 +41,29 @@ renderer.autoClear = false;
 const audio = new Audio();
 const hud = new Hud();
 let game = null;
-let choice = { hero: 0, difficulty: 1 };
+let choice = { hero: 0, difficulty: 1, mode: localStorage.getItem('dawnrun.mode') || 'survive' };
 const sens = 0.0022;
 
 // ---------- Menu ----------
+const MODES = {
+  survive: { name: 'SURVIVE THE NIGHT', goal: 'Stay alive for 5 minutes until sunrise. Zombies come in waves that get heavier. Supply breaks every minute reopen the buy menu.', lose: 'You lose if you go down and run out of tries.' },
+  missions: { name: 'FIVE MISSIONS', goal: 'Finish the five missions (keycard, lab, cure, boss, helipad) before sunrise.', lose: 'You lose if the sun comes up first, or you run out of tries.' },
+};
 $('heroes').innerHTML = HEROES.map((h, i) => `<div class="hero" data-i="${i}" style="--c:#${h.color.toString(16).padStart(6, '0')}"><b>${h.name}</b><small>${h.role}</small><p>${h.blurb}</p><div class="gun">${WEAPONS[h.weapon].name}  /  Q ${h.ability}  /  X ${h.ult}</div></div>`).join('');
+$('modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-m="${k}">${m.name}</button>`).join('');
 $('diffs').innerHTML = DIFFICULTY.map((d, i) => `<button data-i="${i}">${d.name}</button>`).join('');
 $('gfx').innerHTML = ['ultra', 'high', 'low'].map((g) => `<button data-g="${g}">${{ ultra: 'ULTRA', high: 'HIGH', low: 'LOW (FASTER)' }[g]}</button>`).join('');
 if (keyArtUrl) $('menu').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.75)), url(${keyArtUrl})`;
 const refreshMenu = () => {
+  const mode = MODES[choice.mode] || MODES.survive;
+  document.querySelectorAll('#modes button').forEach((e) => e.classList.toggle('on', e.dataset.m === choice.mode));
+  $('goalLine').textContent = mode.goal;
+  $('loseLine').textContent = mode.lose;
   document.querySelectorAll('.hero').forEach((e) => e.classList.toggle('on', +e.dataset.i === choice.hero));
   document.querySelectorAll('#diffs button').forEach((e) => e.classList.toggle('on', +e.dataset.i === choice.difficulty));
   document.querySelectorAll('#gfx button').forEach((e) => e.classList.toggle('on', e.dataset.g === gfx));
+  const d = DIFFICULTY[choice.difficulty], best = localStorage.getItem(`dawnrun.best.${choice.mode === 'survive' ? 'survive.' : ''}${d.name}`);
+  $('diffBlurb').textContent = `${d.blurb}  Score x${d.scoreMult}.${best ? '  Your best: ' + best : ''}`;
 };
 document.querySelectorAll('#gfx button').forEach((e) => e.addEventListener('click', () => {
   gfx = e.dataset.g;
@@ -73,6 +84,7 @@ Promise.all([loadTextures(renderer, (f) => { playBtn.textContent = `LOADING ${Ma
 });
 document.querySelectorAll('.hero').forEach((e) => e.addEventListener('click', () => { choice.hero = +e.dataset.i; refreshMenu(); }));
 document.querySelectorAll('#diffs button').forEach((e) => e.addEventListener('click', () => { choice.difficulty = +e.dataset.i; refreshMenu(); }));
+document.querySelectorAll('#modes button').forEach((e) => e.addEventListener('click', () => { choice.mode = e.dataset.m; localStorage.setItem('dawnrun.mode', choice.mode); refreshMenu(); }));
 refreshMenu();
 
 function start() {
@@ -164,7 +176,7 @@ document.addEventListener('mouseup', (e) => {
 });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('wheel', (e) => { if (game && !game.paused && locked()) game.player.wheel(e.deltaY); }, { passive: true });
-const GAME_KEYS = new Set(['Space', 'Tab', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'KeyX', 'KeyC', 'ControlLeft', 'KeyG', 'KeyL']);
+const GAME_KEYS = new Set(['Space', 'Tab', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyV', 'KeyX', 'KeyC', 'ControlLeft', 'KeyG', 'KeyL', 'KeyB']);
 document.addEventListener('keydown', (e) => {
   if (!game || game.over) return;
   if (hud.cut.playing) { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); hud.cut.skip(); } return; }

@@ -1,7 +1,8 @@
 // The player: movement, guns, knife, abilities and ultimates (DawnRunCharacter*.cpp), played solo.
 import * as THREE from 'three';
 import { V } from './level.js';
-import { WEAPONS, PATTERNS, KNIFE, PLAYER as PL, HEROES, MACHINE_PISTOL } from './data.js';
+import { WEAPONS, PATTERNS, KNIFE, PLAYER as PL, HEROES, MACHINE_PISTOL, ARMOR_ABSORB, START_CREDITS, BUY_WINDOW, SHOP, KILL_CREDITS, KILL_SCORE, SCORE } from './data.js';
+import { touchText } from './touch.js';
 import { ViewModel } from './viewmodel.js';
 
 const D2R = Math.PI / 180;
@@ -18,6 +19,9 @@ export class Player {
     this.vel = { x: 0, y: 0, z: 0 };
     this.yaw = 0; this.pitch = 0;
     this.health = PL.maxHealth;
+    this.armor = 0;
+    this.credits = START_CREDITS;
+    this.buyOpen = false;
     this.grounded = true;
     this.crouch = 0;
     this.keys = {};
@@ -81,6 +85,12 @@ export class Player {
     this.keys[code] = down;
     if (!down || this.game.paused) return;
     if (this.dead) return;
+    if (code === 'KeyB') { this.toggleBuy(); return; }
+    if (this.buyOpen) {
+      const m = /^Digit(\d)$/.exec(code);
+      if (m && +m[1] >= 1 && +m[1] <= SHOP.length) { this.buy(+m[1] - 1); return; }
+      if (code === 'Escape') { this.buyOpen = false; return; }
+    }
     switch (code) {
       case 'KeyR': this.startReload(); break;
       case 'Digit1': this.select(0); break;
@@ -115,6 +125,13 @@ export class Player {
   damage(amount, from, silent = false) {
     if (this.dead || this.invuln > 0) return;
     if (this.downed) { this.bleed -= amount * 0.05; return; }
+    // Valorant-style shields: armor soaks most of each hit until it is used up.
+    if (this.armor > 0) {
+      const soak = Math.min(this.armor, amount * ARMOR_ABSORB);
+      this.armor -= soak;
+      amount -= soak;
+      if (this.armor <= 0) { this.armor = 0; this.game.hud.flash('ARMOR BROKEN', 1.2); }
+    }
     this.health -= amount;
     if (!silent || Math.random() < 0.05) {
       this.game.audio.play('hurt');
@@ -261,7 +278,6 @@ export class Player {
       if (this.slot === 'knife') this.stab();
       else this.tryFire();
     }
-    if (this.slot !== 'knife' && this.ammo.mag === 0 && this.ammo.reserve > 0 && this.reloading <= 0 && this.fireT <= 0 && !this.mouse.left) this.startReload();
 
     // Sticky bomb flight
     if (this.sticky) this.updateSticky(dt);
@@ -319,8 +335,8 @@ export class Player {
     if (this.fireT > 0 || this.reloading > 0 || this.sprintBlock > 0) return;
     if (this.sprinting) { this.sprintBlock = 0.12; return; }
     if (a.mag <= 0) {
-      if (!this.dryClicked) { g.audio.play('dry'); this.dryClicked = true; this.fireT = 0.25; }
-      if (a.reserve > 0) this.startReload();
+      // Empty: click only. Reloading is always the player's choice (R).
+      if (!this.dryClicked) { g.audio.play('dry'); this.dryClicked = true; this.fireT = 0.25; g.hud.flash(a.reserve > 0 ? touchText('EMPTY. PRESS R TO RELOAD') : 'OUT OF AMMO. PRESS 2 OR 3', 1.2); }
       return;
     }
     if (!w.auto && this.triggerHeld) return;
@@ -378,7 +394,7 @@ export class Player {
     // Low-ammo warning ticks
     const left = this.ammo.mag;
     if (left > 0 && left <= Math.max(3, Math.ceil(w.mag * 0.2))) g.audio.play('lowammo', { left });
-    if (left === 0) g.hud.flash(this.ammo.reserve > 0 ? 'RELOADING' : 'OUT OF AMMO. PRESS 2 OR 3', 1.2);
+    if (left === 0) g.hud.flash(this.ammo.reserve > 0 ? touchText('EMPTY. PRESS R TO RELOAD') : 'OUT OF AMMO. PRESS 2 OR 3', 1.2);
   }
 
   bullet(o, d, w, muzzle, result, pellet, tracer) {
@@ -416,8 +432,39 @@ export class Player {
     if (tracer) g.fx.tracer(muzzle, V(end.x, end.y, end.z));
   }
 
+  canBuy() { return this.game.canBuy() && !this.downed; }
+
+  toggleBuy() {
+    if (this.buyOpen) { this.buyOpen = false; return; }
+    if (!this.canBuy()) { this.game.hud.flash(touchText('BUY MENU: SAFE ROOMS AND THE FIRST 25 SECONDS'), 1.8); return; }
+    this.buyOpen = true;
+  }
+
+  buy(i) {
+    const it = SHOP[i], g = this.game;
+    if (!it || !this.canBuy()) return;
+    if (this.credits < it.cost) { g.hud.flash('NOT ENOUGH CREDITS', 1.2); g.audio.play('dry'); return; }
+    if (it.kind === 'armor') {
+      if (this.armor >= it.amount) { g.hud.flash('YOU ALREADY HAVE THAT ARMOR', 1.2); return; }
+      this.armor = it.amount;
+    } else if (it.kind === 'heal') {
+      if (this.health >= PL.maxHealth) { g.hud.flash('HEALTH IS FULL', 1.2); return; }
+      this.health = PL.maxHealth;
+    } else if (it.kind === 'gun') {
+      const old = this.slots[1].w;
+      if (old === it.gun) { g.hud.flash('YOU ALREADY HAVE THAT GUN', 1.2); return; }
+      this.slots[1] = { w: it.gun, mag: WEAPONS[it.gun].mag, reserve: WEAPONS[it.gun].reserve };
+      this.slot = -1; this.select(1);
+    }
+    this.credits -= it.cost;
+    g.audio.play('pickup');
+    g.hud.flash(`BOUGHT ${it.name}`, 1.2);
+  }
+
   onKill(z, head) {
     const g = this.game;
+    this.credits += KILL_CREDITS[z.type] || 20;
+    g.score += Math.round((KILL_SCORE[z.type] || 10) * (head ? SCORE.headshot : 1));
     this.ult = Math.min(1, this.ult + 0.04);
     g.hud.kill(z.type, this.slot === 'knife' ? 'KNIFE' : this.weapon.name, head);
     if (z.type === 'brute' || z.type === 'boss' || z.type === 'grabber') { g.hitStop(0.06); g.shake(0.2); }

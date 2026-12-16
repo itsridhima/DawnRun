@@ -2,7 +2,7 @@ import { Cutscenes, sceneUrl } from './cutscenes.js';
 // HUD drawn with plain DOM over the canvas.
 import * as THREE from 'three';
 import { V } from './level.js';
-import { HEROES, WEAPONS, PLAYER as PL } from './data.js';
+import { HEROES, WEAPONS, PLAYER as PL, SHOP } from './data.js';
 import { touchText, IS_TOUCH } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
@@ -124,11 +124,33 @@ export class Hud {
     es.style.backgroundImage = art ? `url("${art}")` : '';
     this.cut.clear();
     es.style.display = 'flex';
-    $('endTitle').textContent = won ? 'YOU GOT OUT' : 'DAWN RUN FAILED';
+    $('endTitle').textContent = won ? (s.mode === 'survive' ? 'YOU SURVIVED THE NIGHT' : 'YOU GOT OUT') : 'DAWN RUN FAILED';
     $('endTitle').className = won ? 'won' : 'lost';
     $('endText').textContent = text;
-    $('endStats').innerHTML = `<div><b>${s.kills}</b> kills</div><div><b>${s.heads}</b> headshots</div><div><b>${s.time}</b> survived</div><div>Mission <b>${s.mission}</b> of 5</div><div>${s.hero}, ${s.diff}</div>`;
+    // Personal best per difficulty, kept on this device.
+    const bk = `dawnrun.best.${s.mode === 'survive' ? 'survive.' : ''}${s.diff}`;
+    const prev = +(localStorage.getItem(bk) || 0);
+    const isBest = s.score > prev;
+    if (isBest) localStorage.setItem(bk, String(s.score));
+    $('endScore').innerHTML = `SCORE <b>${s.score}</b><em>${s.diff} x${s.mult}</em><em class="${isBest ? 'new' : ''}">${isBest ? (prev ? 'NEW BEST!  BEATS ' + prev : 'NEW BEST!') : 'BEST ' + prev}</em>`;
+    $('endStats').innerHTML = `<div><b>${s.kills}</b> kills</div><div><b>${s.heads}</b> headshots</div><div><b>${s.time}</b> survived</div>${s.mode === 'survive' ? '<div>Survive mode</div>' : `<div>Mission <b>${s.mission}</b> of 5</div>`}<div>${s.hero}, ${s.diff}</div>`;
     document.exitPointerLock?.();
+  }
+
+  // Buy menu. Keys 1 to 8 buy on a keyboard; the buttons work by touch or mouse.
+  buyPanel(P, game) {
+    const el = $('buy');
+    el.classList.toggle('on', !!P.buyOpen);
+    if (!P.buyOpen) { this.buyKey = ''; return; }
+    const key = `${P.credits}|${P.armor > 0}|${P.health >= PL.maxHealth}|${P.slots[1].w}`;
+    if (key === this.buyKey) return;
+    this.buyKey = key;
+    el.innerHTML = `<h3><span>BUY</span><span>$${P.credits}</span></h3>` +
+      SHOP.map((it, i) => `<button data-i="${i}" class="${P.credits < it.cost ? 'no' : ''}"><span>${i + 1}  ${it.name}</span><i>$${it.cost}</i></button>`).join('') +
+      '<small>PRESS B TO CLOSE</small>';
+    el.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); P.buy(+b.dataset.i); this.buyKey = ''; });
+    });
   }
 
   update(dt, game) {
@@ -143,6 +165,12 @@ export class Hud {
     $('hpFill').className = P.downed ? 'down' : hp < 30 ? 'low' : '';
     $('hpText').textContent = P.downed ? `DOWN  ${Math.ceil(P.bleed)}` : Math.ceil(hp);
     $('revives').textContent = `SELF-REVIVES ${P.revives}`;
+    $('armorFill').style.width = `${(P.armor / 50) * 100}%`;
+    $('armorText').textContent = P.armor > 0 ? `ARMOR ${Math.ceil(P.armor)}` : 'NO ARMOR';
+    $('credits').textContent = `$${P.credits}`;
+    $('scoreTag').textContent = `SCORE ${game.score}`;
+    if (P.buyOpen && !game.canBuy()) P.buyOpen = false;
+    this.buyPanel(P, game);
     $('lowhp').style.opacity = P.downed ? 0.85 : hp < 40 ? (1 - hp / 40) * 0.8 : 0;
     // Abilities
     const ab = P.abilityCd;
