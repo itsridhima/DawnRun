@@ -185,6 +185,19 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// Phones: if frames run slow, render at a lower resolution (down to 60%), and raise it again when there's room.
+let resScale = 1, frameSum = 0, frameN = 0;
+function adaptResolution(dt) {
+  frameSum += dt; frameN++;
+  if (frameSum < 2) return;
+  const avg = frameSum / frameN;
+  frameSum = 0; frameN = 0;
+  const before = resScale;
+  if (avg > 1 / 40 && resScale > 0.6) resScale = Math.max(0.6, resScale - 0.1);
+  else if (avg < 1 / 57 && resScale < 1) resScale = Math.min(1, resScale + 0.05);
+  if (resScale !== before) { renderer.setPixelRatio(Math.min(window.devicePixelRatio, GFX[gfx].ratio) * resScale); resize(); }
+}
+
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
@@ -194,8 +207,9 @@ function frame(now) {
   hud.cut.update();
   if (!game) return;
   if (touch) {
+    adaptResolution(dt);
     if (game.over) touch.show(false);
-    else if (!game.paused) { touch.update(game); aimAssist(game, dt); }
+    else if (!game.paused) { touch.update(game, dt); aimAssist(game, dt); }
   }
   game.update(dt);
   hud.update(dt, game);

@@ -12,8 +12,8 @@ const T = 0.3, H = 4.0, D2R = Math.PI / 180;
 // pbr: a surface from the Unreal project's own texture set (see assets.js), with the tile size in metres
 // and tint its Unreal material instance uses. tex: the procedural fallback while those load.
 const MATS = {
-  floor: { tex: 'floor', pbr: 'floor', tile: 2.2, tint: [0.85, 0.85, 0.8] },
-  wall: { tex: 'wall', pbr: 'wall', tile: 3.0, tint: [0.8, 0.82, 0.78] },
+  floor: { tex: 'floor', tile: 2.2, mat: null },   // hospital tile, made in hospitalFloor() below
+  wall: { tex: 'wall', pbr: 'wall', tile: 3.0, tint: [0.62, 0.82, 0.84] },
   concrete: { tex: 'concrete', pbr: 'concrete', tile: 4, tint: [0.7, 0.7, 0.7] },
   asphalt: { tex: 'asphalt', pbr: 'asphalt', tile: 5, tint: [1.0, 1.0, 1.0] },
   grass: { tex: 'grass', tile: 7 },
@@ -29,11 +29,61 @@ const MATS = {
   container2: { color: 0x6a3328, pbr: 'iron', tile: 2.5, tint: [0.9, 0.6, 0.5], metalness: 0.4 },
   pole: { color: 0x2a2c30, rough: 0.45, metal: 0.8 }, trunk: { color: 0x2b2018 }, leaves: { color: 0x14221a },
   hull: { color: 0x3b4237, pbr: 'iron', tile: 2.5, tint: [0.5, 0.55, 0.45], metalness: 0.5 }, exit: { color: 0x22ff77, emissive: true, glow: 3 }, hazard: { color: 0xd6a21e, rough: 0.6 }, helipad: { color: 0x2d3036, pbr: 'concrete', tile: 4, tint: [0.35, 0.37, 0.4] },
+  // Hospital paint: teal floor inlays and wall bands, red wayfinding lines, white tile panels.
+  teal: { color: 0x2f7f79, rough: 0.55 }, tealLight: { color: 0x6fa9a3, rough: 0.55 }, tile: { color: 0xc9d3d1, rough: 0.4 },
+  curtain: { color: 0x4f9690, rough: 0.95 }, crossRed: { color: 0xb3352a, rough: 0.6 },
+  guide: { color: 0xd8402f, emissive: true, glow: 0.9 },
   red: { color: 0xff2a1a, emissive: true, glow: 4 }, warm: { color: 0xffd9a0, emissive: true, glow: 3 }, cool: { color: 0xcfe3ff, emissive: true, glow: 3 },
   sodium: { color: 0xffa04a, emissive: true, glow: 3 }, blocker: { color: 0x5a1e1a, pbr: 'iron', tile: 2.5, tint: [0.75, 0.45, 0.4], metalness: 0.4 }, gurney: { color: 0x8e979c, rough: 0.4, metal: 0.7 },
 };
 
 // Material slots for the Unreal prop meshes, as DawnRunVisuals.cpp assigns them (MI_Metal, MI_Sheet, ...).
+// Pale vinyl hospital tile: 4 x 4 tiles per 2.2 m, faint grout, a little scuffing. Drawn once on a canvas.
+function hospitalFloor() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d'), n = 4, s = 256 / n, r = rng(7);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const v = 168 + Math.floor(r() * 14);
+    x.fillStyle = `rgb(${v - 8},${v + 4},${v + 2})`;
+    x.fillRect(i * s, j * s, s, s);
+  }
+  x.fillStyle = 'rgba(40,55,55,0.55)';
+  for (let i = 0; i <= n; i++) { x.fillRect(i * s - 1, 0, 2, 256); x.fillRect(0, i * s - 1, 256, 2); }
+  for (let k = 0; k < 140; k++) { x.fillStyle = `rgba(60,50,40,${0.04 + r() * 0.08})`; x.beginPath(); x.arc(r() * 256, r() * 256, 2 + r() * 10, 0, Math.PI * 2); x.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.45, metalness: 0 });
+}
+
+// Text signs drawn on a canvas once (glowing, so they read in the dark).
+function signMaterial(key, text, { w = 512, h = 128, bg = '#0e2a28', fg = '#e8fffb', accent = '#d8402f', cross = false } = {}) {
+  if (MATS[key]) return key;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, w, h);
+  x.fillStyle = accent; x.fillRect(0, h - 10, w, 10);
+  let tx = w / 2;
+  if (cross) {
+    const s = h * 0.6, cx = h * 0.55, cy = h * 0.45;
+    x.fillStyle = accent;
+    x.fillRect(cx - s / 6, cy - s / 2, s / 3, s); x.fillRect(cx - s / 2, cy - s / 6, s, s / 3);
+    tx = w / 2 + h * 0.35;
+  }
+  x.fillStyle = fg;
+  x.font = `800 ${Math.round(h * 0.42)}px "Segoe UI", Arial, sans-serif`;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, tx, h * 0.46, w - (cross ? h * 1.2 : 20));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  MATS[key] = { emissive: true, mat: new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.6, 1.6, 1.6), fog: true }) };
+  return key;
+}
+
 const BED = ['gurney', 'sheet', 'sheet'], CABINET = ['cabinet', 'gurney', 'hood'], WHEELCHAIR = ['hood', 'sheet', 'gurney'];
 const IV = ['hood', 'gurney', 'sheet'], DRUM = ['container2', 'pole', 'hood'], CRATE = ['wood', 'wood', 'pole'];
 
@@ -96,6 +146,7 @@ export class Level {
   material(key) {
     const m = MATS[key];
     if (m.mat) return m.mat;
+    if (key === 'floor') return (m.mat = hospitalFloor());
     const P = m.pbr && pbr(m.pbr);
     if (P) {
       m.mat = new THREE.MeshStandardMaterial({
@@ -368,6 +419,7 @@ export class Level {
     });
     [[-13, -2.6, 30], [26, 2.6, -70]].forEach(([x, y, yaw]) => { if (this.model('SM_Prop_Wheelchair', x, y, 0, WHEELCHAIR, { yaw })) this.solid(x, y, 0.5, 0.7, 0.7, 1.0); });
     [[-26.5, 1.5], [5, -1.5], [21.5, 1.5]].forEach(([x, y]) => this.box('wood', x, y, 0.55, 3, 0.4, 1.1, { yaw: 90 }));
+    this.hospitalDressing();
     // Exit signs
     for (const [x, y, side] of [[-39.75, 0, 1], [39.75, 15, 0], [39.75, -15, 0]]) this.box('exit', x, y, 3.3, 0.08, 0.9, 0.3, { solid: false });
     // Ceiling lights (fixtures) and their lights
@@ -385,6 +437,60 @@ export class Level {
       const x = -38 + r() * 76, y = (r() - 0.5) * 48;
       this.box(r() < 0.5 ? 'sheet' : 'debris', x, y, 0.02, 0.3 + r() * 0.5, 0.2 + r() * 0.4, 0.03, { solid: false, yaw: r() * 180 });
     }
+  }
+
+  // Makes the shell read as a hospital: clean tile, teal ward floors and wall bands, red guide lines
+  // to the exits, room signs over the doors, bed curtains, and a red-cross sign over the main doors.
+  hospitalDressing() {
+    const flat = (mat, x, y, sx, sy, z = 0.006) => this.box(mat, x, y, z, sx, sy, 0.01, { solid: false });
+    const ROOM_X = [-30, -10, 10, 30];
+    // Corridor: pale tile runner with a red dashed guide line down the middle.
+    flat('tile', 0, 0, 79.4, 5.4, 0.004);
+    for (let x = -33; x < 28; x += 2.2) flat('guide', x + 0.7, 0, 1.4, 0.16, 0.012);
+    // Solid guide lines from the corridor through the store rooms to the east exits (stairs south, lift north).
+    for (const sgn of [1, -1]) {
+      flat('guide', 30, 0, 0.16, 1.6, 0.012);
+      flat('guide', 30, sgn * 7.9, 0.16, 14.2, 0.012);
+      flat('guide', 34.9, sgn * 15, 9.9, 0.16, 0.012);
+    }
+    // Lobby inside the main doors: white tile panel with a red cross.
+    flat('tile', -36.5, 0, 6, 5.4, 0.008);
+    flat('crossRed', -36.5, 0, 3.2, 0.9, 0.013);
+    flat('crossRed', -36.5, 0, 0.9, 3.2, 0.013);
+    // Rooms: teal floors in the wards, light teal in the labs, a teal aisle in the offices.
+    for (const sgn of [1, -1]) {
+      flat('teal', -30, sgn * 12, 19.4, 3.2);
+      flat('tealLight', 10, sgn * 15, 19.4, 3.0);
+      flat('tealLight', -10, sgn * 12, 19.4, 1.6);
+    }
+    // Teal wainscot band on both corridor walls, broken at the doors.
+    const band = (y) => {
+      let start = -39.85;
+      for (const g of [...ROOM_X, null]) {
+        const end = g === null ? 39.85 : g - 1.5;
+        if (end - start > 0.05) this.box('teal', (start + end) / 2, y, 0.55, end - start, 0.02, 1.1, { solid: false });
+        if (g !== null) start = g + 1.5;
+      }
+    };
+    band(2.84); band(-2.84);
+    // Room signs over the corridor doors.
+    const names = { '-30': 'WARD', '-10': 'OFFICES', '10': 'LABORATORY', '30': 'STORES' };
+    for (const sgn of [1, -1]) for (const x of ROOM_X) {
+      const label = x === -10 && sgn < 0 ? 'PHARMACY' : `${names[x]} ${sgn > 0 ? 'A' : 'B'}`;
+      const key = signMaterial(`sign_${label}`, label);
+      this.box(key, x, sgn * 2.8, 3.45, 2.6, 0.04, 0.6, { solid: false });
+    }
+    // Curtains between ward beds.
+    for (const sgn of [1, -1]) for (const x of [-35, -25]) for (const y of [8.5, 15.5]) {
+      this.box('curtain', x, sgn * y, 1.15, 0.05, 2.2, 1.9, { solid: false });
+      this.box('pole', x, sgn * y, 2.12, 0.04, 2.3, 0.04, { solid: false });
+    }
+    // Front of the building: glowing name sign and red cross over the main doors, emergency sign by the east door.
+    this.box(signMaterial('sign_front', 'HARBOR CITY HOSPITAL', { w: 1024, h: 160, cross: true }), -40.3, 0, 4.85, 0.12, 9, 1.4, { solid: false });
+    this.box(signMaterial('sign_er', 'EMERGENCY', { cross: true }), 40.3, 0, 3.3, 0.1, 5, 1.25, { solid: false });
+    this.box('red', -40.4, -6.2, 3.6, 0.06, 1.2, 0.36, { solid: false });
+    this.box('red', -40.4, -6.2, 3.6, 0.06, 0.36, 1.2, { solid: false });
+    this.light(-41.5, 0, 5, 0xff4a3a, 1.2, 12, 'red');
   }
 
   trees() {
