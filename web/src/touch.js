@@ -91,7 +91,7 @@ export class TouchControls {
       <div class="tpill go" id="tGo" data-k="Enter">GO NOW</div>
       <div id="tWeapons"></div>
       <div id="tInfo"></div>
-      <div id="tHealth"><div id="tHpFill"></div><span id="tHpText"></span><i id="tRevives"></i></div>`;
+      <div id="tVitals"><b id="tHpNum">100</b><div id="tBars"><div id="tArmor"><div id="tArmorFill"></div></div><div id="tHealth"><div id="tHpFill"></div><span id="tHpText"></span></div></div><i id="tRevives"></i></div>`;
     document.body.appendChild(root);
     this.root = root;
     this.knob = root.querySelector('#tKnob');
@@ -229,7 +229,7 @@ export class TouchControls {
     E.tGo.classList.toggle('on', !!g.mission?.startsWith?.('SAFE'));
     E.tCure.style.display = P.carrying ? 'flex' : 'none';
     E.tBuy.style.display = g.canBuy() ? 'flex' : 'none';
-    const info = `${P.armor > 0 ? 'ARMOR ' + Math.ceil(P.armor) : 'NO ARMOR'}   $${P.credits}   SCORE ${g.score}`;
+    const info = `$${P.credits}     SCORE ${g.score}`;
     if (E.tInfo.textContent !== info) E.tInfo.textContent = info;
     E.tCure.classList.toggle('cool', P.cureCd > 0);
 
@@ -269,8 +269,13 @@ export class TouchControls {
     // Health
     const hp = Math.max(0, P.health);
     E.tHpFill.style.width = `${P.downed ? (P.bleed / PL.bleedOut) * 100 : hp}%`;
-    E.tHealth.className = P.downed ? 'down' : hp < 30 ? 'low' : '';
-    E.tHpText.textContent = P.downed ? `DOWN ${Math.ceil(P.bleed)}` : Math.ceil(hp);
+    const hpState = P.downed ? 'down' : hp < 30 ? 'low' : '';
+    E.tHealth.className = hpState;
+    E.tVitals.className = hpState;
+    E.tHpText.textContent = P.downed ? `DOWN ${Math.ceil(P.bleed)}` : '';
+    E.tHpNum.textContent = P.downed ? Math.ceil(P.bleed) : Math.ceil(hp);
+    E.tArmorFill.style.width = `${Math.min(100, (P.armor / 50) * 100)}%`;
+    E.tArmor.classList.toggle('has', P.armor > 0);
     E.tRevives.textContent = '+'.repeat(P.revives);
     // A short buzz when hit (Android; iPhone browsers ignore it).
     if (hp < this.lastHp - 4 && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(25);

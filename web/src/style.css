@@ -326,3 +326,91 @@ body.cine #touch { display: none !important; }
   #buy h3, #buy small { grid-column: 1 / -1; margin: 0 0 4px; }
   #buy button { margin: 0; padding: 6px 8px; font-size: 11px; gap: 8px; }
 }
+
+/* Start menu: pick on the left, set up and PLAY on the right, no scrolling on a phone. */
+.menuHead { text-align: center; }
+.menuGrid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; margin-top: 8px; text-align: left; align-items: start; }
+.menuGrid h2 { margin: 14px 0 8px; text-align: left; }
+.menuGrid .colHeroes h2 { margin-top: 6px; }
+#heroes { grid-template-columns: repeat(2, 1fr); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
+.seg button { flex: 1 1 auto; min-width: 0 !important; padding: 10px 8px; font-size: 12px; letter-spacing: 2px; }
+.seg button.on { background: rgba(255,207,138,0.14); }
+.playRow { display: flex; gap: 8px; margin-top: 18px; position: sticky; bottom: 0; }
+.playRow #play { flex: 1; margin: 0; padding: 14px 18px; }
+.playRow #howBtn { padding: 14px 14px; font-size: 12px; }
+#diffBlurb { margin-top: 8px; min-height: 2.6em; line-height: 1.3; }
+#help { position: fixed; inset: 0; z-index: 7; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.78); }
+#help .panel { text-align: left; }
+#help h1 { text-align: center; font-size: 30px; letter-spacing: 8px; }
+#help .rules { margin: 14px 0; max-width: none; font-size: 13px; }
+#help .rules > div { margin: 5px 0; }
+#help .controls { margin-top: 12px; }
+#helpClose { display: block; margin: 16px auto 0; padding: 12px 40px; background: #ffb36b; color: #140c05; border: none; }
+#pause .panel { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+#pause button { min-width: 220px; }
+#resume { background: #ffb36b; color: #140c05; border: none; }
+.endBtns { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+.endBtns #again { margin: 0; flex: 0 1 auto; }
+.endBtns #toMenu { padding: 14px 28px; }
+@media (max-width: 760px) {
+  .menuGrid { grid-template-columns: 1.2fr 1fr; gap: 12px; }
+  #heroes { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+}
+@media (max-height: 520px) {
+  .panel { padding: 10px 16px; }
+  .menuHead { display: flex; align-items: baseline; gap: 14px; justify-content: center; }
+  .panel h1 { font-size: 26px; letter-spacing: 7px; }
+  .panel .tag { display: block; font-size: 11px; margin: 0; }
+  .menuGrid h2 { margin: 8px 0 5px; font-size: 11px; letter-spacing: 3px; }
+  .menuGrid .colHeroes h2 { margin-top: 2px; }
+  .hero { padding: 6px 8px; }
+  .hero b { font-size: 14px; letter-spacing: 2px; }
+  .hero small { margin: 1px 0 3px; font-size: 10px; }
+  .hero .gun { margin-top: 3px; font-size: 9px; }
+  .seg button { padding: 6px 6px; font-size: 10px; letter-spacing: 1px; }
+  #diffBlurb { font-size: 10px; margin-top: 4px; min-height: 2.6em; }
+  .playRow { margin-top: 8px; }
+  .playRow #play { padding: 11px 14px; font-size: 16px; }
+  .playRow #howBtn { padding: 11px 10px; font-size: 10px; }
+  #help .panel { padding: 10px 16px; }
+  #help h1 { font-size: 20px; }
+  #help .rules { font-size: 11px; margin: 6px 0; }
+  #help .tcontrols, #help .controls { margin-top: 6px; font-size: 11px; }
+  #pause .panel { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  #pause p { width: 100%; margin: 4px 0; }
+  #pause button { min-width: 0; padding: 10px 16px; font-size: 12px; }
+}
+
+/* Phone vitals, PUBG and Valorant style: a big HP number, an armor bar over the health bar. */
+#tVitals { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--sb) + var(--b) * 1.42); display: flex; align-items: center; gap: calc(var(--b) * 0.16); pointer-events: none; }
+#tHpNum { font-size: calc(var(--b) * 0.62); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 2px 4px #000; min-width: 2.2ch; text-align: right; }
+#tVitals.low #tHpNum { color: #ff5a48; animation: hpPulse 0.8s infinite; }
+#tVitals.down #tHpNum { color: #ff3b30; }
+@keyframes hpPulse { 50% { opacity: 0.55; } }
+#tBars { width: min(34vw, calc(var(--b) * 4.6)); display: flex; flex-direction: column; gap: 3px; }
+#tArmor { height: calc(var(--b) * 0.1); background: rgba(0,0,0,0.5); border: 1px solid rgba(89,168,255,0.35); border-radius: 2px; overflow: hidden; }
+#tArmor.has { border-color: rgba(89,168,255,0.9); }
+#tArmorFill { height: 100%; width: 0; background: #59a8ff; transition: width 0.15s; }
+#tVitals #tHealth { position: relative; left: auto; bottom: auto; transform: none; width: 100%; height: calc(var(--b) * 0.15); }
+#tVitals #tHpText { right: 4px; color: #fff; font-size: calc(var(--b) * 0.13); }
+#tVitals #tRevives { position: static; transform: none; font-size: calc(var(--b) * 0.24); letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
+
+/* End screen: a scoreboard. Big score first, then stat tiles, then the buttons. */
+#endScore { margin: 8px 0 0; font-size: 34px; font-weight: 900; letter-spacing: 4px; }
+#endScore em { font-weight: 600; }
+#endStats > div { min-width: 86px; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+#endStats > div b { display: block; font-size: 22px; letter-spacing: 1px; }
+#endScreen .panel { display: flex; flex-direction: column; align-items: center; }
+#endStats { gap: 8px; margin-top: 12px; }
+@media (max-height: 520px) {
+  #endScreen .panel { padding: 10px 16px; }
+  #endScore { font-size: 24px; margin-top: 4px; }
+  #endText { font-size: 13px; margin-top: 4px; }
+  #endStats { margin-top: 8px; gap: 6px; }
+  #endStats > div { min-width: 70px; padding: 5px 8px; font-size: 9px; }
+  #endStats > div b { font-size: 16px; }
+  .endBtns { margin-top: 10px; }
+  .endBtns #again { padding: 10px 28px; font-size: 14px; }
+  .endBtns #toMenu { padding: 10px 18px; font-size: 12px; }
+}

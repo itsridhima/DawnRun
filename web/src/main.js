@@ -114,7 +114,17 @@ function disposeGame() {
 }
 
 $('play').addEventListener('click', start);
-$('again').addEventListener('click', () => { touch?.show(false); $('endScreen').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; });
+// End screen: PLAY AGAIN restarts at once with the same hero, mode and difficulty; MENU lets you change them.
+$('again').addEventListener('click', () => start());
+$('toMenu').addEventListener('click', () => { touch?.show(false); $('endScreen').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; refreshMenu(); });
+// How to play: a pop-up, shown once on a first visit, always one tap away from the menu and the pause screen.
+const openHelp = () => { $('help').style.display = 'flex'; };
+const closeHelp = () => { $('help').style.display = 'none'; localStorage.setItem('dawnrun.seenHelp', '1'); };
+$('howBtn').addEventListener('click', openHelp);
+$('helpPause').addEventListener('click', (e) => { e.stopPropagation(); openHelp(); });
+$('helpClose').addEventListener('click', (e) => { e.stopPropagation(); closeHelp(); });
+$('resume').addEventListener('click', (e) => { e.stopPropagation(); lock(); });
+if (!localStorage.getItem('dawnrun.seenHelp')) openHelp();
 $('quit').addEventListener('click', (e) => { e.stopPropagation(); touch?.show(false); if (game) { game.over = true; } hud.cut.clear(); $('pause').style.display = 'none'; hud.show(false); $('menu').style.display = 'flex'; });
 $('pause').addEventListener('click', () => lock());
 $('loading').style.display = 'none';
